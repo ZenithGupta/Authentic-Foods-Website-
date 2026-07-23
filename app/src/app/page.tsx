@@ -22,6 +22,14 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [acceptingOrders, setAcceptingOrders] = useState(true);
 
+  // Checkout state
+  const [showCheckout, setShowCheckout] = useState(false);
+  const [customerName, setCustomerName] = useState("");
+  const [customerContact, setCustomerContact] = useState("");
+  const [submittingOrder, setSubmittingOrder] = useState(false);
+  const [orderSuccess, setOrderSuccess] = useState(false);
+  const [checkoutError, setCheckoutError] = useState("");
+
   useEffect(() => {
     fetchMenu();
     fetchSettings();
@@ -84,6 +92,53 @@ export default function HomePage() {
     0
   );
   const totalItems = cart.reduce((sum, c) => sum + c.quantity, 0);
+
+  async function submitOrder(e: React.FormEvent) {
+    e.preventDefault();
+    setCheckoutError("");
+    setSubmittingOrder(true);
+
+    try {
+      const payload = {
+        customerName,
+        customerContact,
+        totalAmount,
+        items: cart.map((c) => ({
+          menuItemId: c.menuItem.id,
+          itemName: c.menuItem.name,
+          quantity: c.quantity,
+        })),
+      };
+
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to place order");
+      }
+
+      // Success
+      setOrderSuccess(true);
+      setCart([]);
+      setCustomerName("");
+      setCustomerContact("");
+    } catch (err: any) {
+      setCheckoutError(err.message);
+    } finally {
+      setSubmittingOrder(false);
+    }
+  }
+
+  function closeCheckout() {
+    setShowCheckout(false);
+    setCheckoutError("");
+    setOrderSuccess(false);
+  }
 
   if (loading) {
     return (
@@ -273,6 +328,7 @@ export default function HomePage() {
               </div>
               <button
                 disabled={!acceptingOrders}
+                onClick={() => setShowCheckout(true)}
                 className="bg-[var(--color-primary)] text-white px-6 py-3 rounded-xl font-semibold shadow-lg hover:bg-[var(--color-primary-dark)] transition-all active:scale-95 disabled:bg-gray-300 disabled:cursor-not-allowed"
               >
                 {acceptingOrders ? "Proceed to Checkout →" : "Orders Closed"}
@@ -286,6 +342,97 @@ export default function HomePage() {
       <footer className="border-t border-[var(--color-border)] mt-12 py-6 text-center text-xs text-[var(--color-text-muted)]">
         <p>© 2026 Authentic Foods. Made with ❤️</p>
       </footer>
+
+      {/* Checkout Modal */}
+      {showCheckout && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+            <div className="p-5 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+              <h2 className="text-lg font-bold">Checkout</h2>
+              {!orderSuccess && (
+                <button
+                  onClick={closeCheckout}
+                  className="text-gray-400 hover:text-gray-600 text-xl font-bold leading-none"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+
+            {orderSuccess ? (
+              <div className="p-8 text-center">
+                <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl">
+                  ✓
+                </div>
+                <h3 className="text-xl font-bold mb-2">Order Confirmed!</h3>
+                <p className="text-gray-600 mb-6">
+                  Thank you for ordering from Authentic Foods. Your food is being prepared.
+                </p>
+                <button
+                  onClick={closeCheckout}
+                  className="w-full bg-[var(--color-primary)] text-white py-3 rounded-xl font-semibold hover:bg-[var(--color-primary-dark)] transition-all"
+                >
+                  Back to Menu
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={submitOrder} className="p-5 space-y-4">
+                {checkoutError && (
+                  <div className="p-3 bg-red-50 text-red-600 rounded-lg text-sm">
+                    {checkoutError}
+                  </div>
+                )}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Your Name *
+                  </label>
+                  <input
+                    type="text"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    required
+                    placeholder="e.g. Rahul Sharma"
+                    className="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Contact Number *
+                  </label>
+                  <input
+                    type="tel"
+                    value={customerContact}
+                    onChange={(e) => setCustomerContact(e.target.value)}
+                    required
+                    placeholder="10-digit mobile number"
+                    pattern="[0-9]{10}"
+                    title="Please enter a valid 10-digit mobile number"
+                    className="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent transition-all"
+                  />
+                </div>
+                
+                <div className="bg-orange-50 p-4 rounded-xl mt-6">
+                  <div className="flex justify-between items-center mb-1">
+                    <span className="text-gray-600">Total to pay</span>
+                    <span className="text-xl font-bold text-[var(--color-primary)]">₹{totalAmount}</span>
+                  </div>
+                  <p className="text-xs text-orange-600">Payment will be integrated in Phase 3.</p>
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    type="submit"
+                    disabled={submittingOrder}
+                    className="w-full bg-[var(--color-primary)] text-white py-3 rounded-xl font-semibold shadow-lg hover:bg-[var(--color-primary-dark)] transition-all active:scale-95 disabled:opacity-70 disabled:cursor-wait"
+                  >
+                    {submittingOrder ? "Processing..." : `Place Order • ₹${totalAmount}`}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
