@@ -36,6 +36,32 @@ export default function AdminMenuPage() {
   const [saving, setSaving] = useState(false);
   const [acceptingOrders, setAcceptingOrders] = useState(true);
   const [togglingOrders, setTogglingOrders] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+
+  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingImage(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (data.imageUrl) {
+        setForm((f) => ({ ...f, imageUrl: data.imageUrl }));
+      }
+    } catch (err) {
+      console.error("Upload error:", err);
+    } finally {
+      setUploadingImage(false);
+    }
+  }
 
   const fetchItems = useCallback(async () => {
     try {
@@ -199,43 +225,42 @@ export default function AdminMenuPage() {
         {items.map((item) => (
           <div
             key={item.id}
-            className={`bg-white rounded-xl border p-4 flex items-center gap-4 transition-all ${
+            className={`bg-white rounded-xl border p-4 flex items-center justify-between gap-4 transition-all ${
               item.isAvailable
                 ? "border-gray-200"
                 : "border-gray-100 opacity-60"
             }`}
           >
-            {/* Thumbnail */}
-            <div className="w-16 h-16 rounded-lg bg-gradient-to-br from-orange-100 to-amber-50 flex-shrink-0 flex items-center justify-center overflow-hidden">
+            <div className="flex items-center gap-4 min-w-0 pr-4">
               {item.imageUrl ? (
                 <img
                   src={item.imageUrl}
                   alt={item.name}
-                  className="w-full h-full object-cover"
+                  className="w-14 h-14 rounded-lg object-cover flex-shrink-0 border border-gray-200"
                 />
               ) : (
-                <span className="text-2xl">🍛</span>
+                <div className="w-14 h-14 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center flex-shrink-0 text-xl font-bold">
+                  🍲
+                </div>
               )}
-            </div>
-
-            {/* Info */}
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
-                <h3 className="font-semibold text-gray-900 truncate">
-                  {item.name}
-                </h3>
-                {!item.isAvailable && (
-                  <span className="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">
-                    Hidden
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-gray-900 truncate">
+                    {item.name}
                   </span>
-                )}
+                  {!item.isAvailable && (
+                    <span className="text-[10px] font-semibold bg-gray-200 text-gray-600 px-2 py-0.5 rounded-full">
+                      Unavailable
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-gray-500 line-clamp-1 mt-0.5">
+                  {item.description}
+                </p>
+                <p className="text-sm font-bold text-[var(--color-primary)] mt-1">
+                  ₹{item.price}
+                </p>
               </div>
-              <p className="text-sm text-gray-500 truncate">
-                {item.description}
-              </p>
-              <p className="text-sm font-bold text-[var(--color-primary)] mt-0.5">
-                ₹{item.price}
-              </p>
             </div>
 
             {/* Actions */}
@@ -337,17 +362,34 @@ export default function AdminMenuPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Image URL (optional)
+                  Item Photo (Upload from Device or URL)
                 </label>
+                <div className="flex items-center gap-2 mb-2">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileUpload}
+                    disabled={uploadingImage}
+                    className="text-xs text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-orange-50 file:text-[var(--color-primary)] hover:file:bg-orange-100 cursor-pointer"
+                  />
+                  {uploadingImage && (
+                    <span className="text-xs text-gray-400 animate-pulse">Uploading...</span>
+                  )}
+                </div>
                 <input
-                  type="url"
+                  type="text"
                   value={form.imageUrl}
                   onChange={(e) =>
                     setForm((f) => ({ ...f, imageUrl: e.target.value }))
                   }
-                  className="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent"
-                  placeholder="https://example.com/image.jpg"
+                  className="w-full px-3 py-2 rounded-lg border border-gray-300 text-xs text-gray-600 focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                  placeholder="Or paste image URL (e.g. https://...)"
                 />
+                {form.imageUrl && (
+                  <div className="mt-2 w-16 h-16 rounded-lg overflow-hidden border border-gray-200">
+                    <img src={form.imageUrl} alt="Preview" className="w-full h-full object-cover" />
+                  </div>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 <input

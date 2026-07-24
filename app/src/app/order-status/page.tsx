@@ -3,6 +3,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { load } from "@cashfreepayments/cashfree-js";
 
 interface OrderItem {
   id: string;
@@ -32,6 +33,7 @@ function OrderStatusContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [simulating, setSimulating] = useState(false);
+  const [payLoading, setPayLoading] = useState(false);
 
   useEffect(() => {
     if (!orderId) {
@@ -78,6 +80,48 @@ function OrderStatusContent() {
       console.error("Simulation error", err);
     } finally {
       setSimulating(false);
+    }
+  }
+
+  async function handlePayWithCashfree() {
+    if (!orderId) return;
+    setPayLoading(true);
+    try {
+      const res = await fetch("/api/payments/create-session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.paymentSessionId) {
+        alert(data.error || "Failed to start Cashfree checkout session");
+        return;
+      }
+
+      if (data.isSimulator) {
+        alert("Notice: Real Cashfree API keys (CASHFREE_APP_ID & CASHFREE_SECRET_KEY) are missing in your .env file.\n\nPlease add them to test the live Cashfree popup, or use the Test Simulator buttons below!");
+        return;
+      }
+
+      const cashfree = await load({
+        mode: "sandbox",
+      });
+
+      await cashfree.checkout({
+        paymentSessionId: data.paymentSessionId,
+        redirectTarget: "_modal",
+      });
+
+      // Poll/re-verify payment status after checkout
+      setTimeout(() => {
+        verifyPayment(orderId);
+      }, 3000);
+    } catch (err: any) {
+      console.error("Cashfree SDK Error:", err);
+      alert("Cashfree SDK Error: " + err.message);
+    } finally {
+      setPayLoading(false);
     }
   }
 
@@ -198,28 +242,45 @@ function OrderStatusContent() {
               </div>
             )}
 
-            {/* Test Payment Simulator Banner if Pending */}
+            {/* Test Payment Simulator & Cashfree Gateway Banner if Pending */}
             {!isPaid && (
-              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm">
-                <h3 className="font-bold text-amber-900 mb-1">🧪 Test Payment Mode</h3>
-                <p className="text-amber-700 text-xs mb-3">
-                  Simulate Cashfree gateway payment completion for testing:
-                </p>
-                <div className="flex gap-3">
-                  <button
-                    onClick={() => handleSimulatePayment(true)}
-                    disabled={simulating}
-                    className="flex-1 bg-green-600 text-white py-2 rounded-xl text-xs font-semibold hover:bg-green-700 transition-all disabled:opacity-50"
-                  >
-                    Simulate Successful Payment (UPI)
-                  </button>
-                  <button
-                    onClick={() => handleSimulatePayment(false)}
-                    disabled={simulating}
-                    className="flex-1 bg-red-600 text-white py-2 rounded-xl text-xs font-semibold hover:bg-red-700 transition-all disabled:opacity-50"
-                  >
-                    Simulate Failed Payment
-                  </button>
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 space-y-4">
+                <div>
+                  <h3 className="font-bold text-amber-900 mb-1">💳 Complete Online Payment</h3>
+                  <p className="text-amber-700 text-xs">
+                    Pay securely using Cashfree (UPI, Credit/Debit Card, Netbanking).
+                  </p>
+                </div>
+
+                <button
+                  onClick={handlePayWithCashfree}
+                  disabled={payLoading}
+                  className="w-full bg-[var(--color-primary)] text-white py-3 rounded-xl text-sm font-bold shadow-md hover:bg-[var(--color-primary-dark)] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  <span>🔒</span>
+                  <span>{payLoading ? "Opening Cashfree Gateway..." : "Pay Now via Cashfree Popup"}</span>
+                </button>
+
+                <div className="pt-2 border-t border-amber-200/60">
+                  <p className="text-amber-800 text-[11px] font-semibold mb-2">
+                    🧪 Test Environment Simulation
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => handleSimulatePayment(true)}
+                      disabled={simulating}
+                      className="flex-1 bg-green-600 text-white py-2 rounded-xl text-xs font-semibold hover:bg-green-700 transition-all disabled:opacity-50"
+                    >
+                      Simulate Paid (UPI)
+                    </button>
+                    <button
+                      onClick={() => handleSimulatePayment(false)}
+                      disabled={simulating}
+                      className="flex-1 bg-red-600 text-white py-2 rounded-xl text-xs font-semibold hover:bg-red-700 transition-all disabled:opacity-50"
+                    >
+                      Simulate Failed
+                    </button>
+                  </div>
                 </div>
               </div>
             )}

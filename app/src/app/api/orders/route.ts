@@ -14,6 +14,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Check if bookings are currently open
+    const settings = await prisma.adminSettings.findUnique({
+      where: { id: "singleton" },
+    });
+
+    if (settings && !settings.acceptingOrders) {
+      return NextResponse.json(
+        { error: "Bookings are currently closed by admin" },
+        { status: 400 }
+      );
+    }
+
     // Double-check the total amount and item prices against the database to prevent tampering
     // For MVP we just use the submitted amount, but in production, recalculate on the server.
     // We will do a basic sanity check here.

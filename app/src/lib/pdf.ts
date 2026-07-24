@@ -114,25 +114,12 @@ export function downloadOrdersPDF(orders: Order[], dateLabel: string = "Today") 
 
 export async function shareOrdersPDFToWhatsApp(orders: Order[], dateLabel: string = "Today") {
   const doc = generateDailyOrdersPDF(orders, dateLabel);
-  const pdfBlob = doc.output("blob");
   const fileName = `Authentic_Foods_Orders_${dateLabel.replace(/\s+/g, "_")}.pdf`;
-  const file = new File([pdfBlob], fileName, { type: "application/pdf" });
 
-  // Use Web Share API if supported
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({
-        title: `Authentic Foods Order Summary (${dateLabel})`,
-        text: `Here is the daily order summary for Authentic Foods (${dateLabel}).`,
-        files: [file],
-      });
-      return;
-    } catch (err) {
-      console.log("Web Share cancelled or failed, falling back to WhatsApp link", err);
-    }
-  }
+  // Always download the PDF report so the admin has the file ready to attach
+  doc.save(fileName);
 
-  // Fallback: Generate text summary and open WhatsApp link
+  // Generate text summary for WhatsApp
   const totalRevenue = orders
     .filter((o) => o.paymentStatus === "paid")
     .reduce((sum, o) => sum + o.totalAmount, 0);
@@ -147,6 +134,9 @@ export async function shareOrdersPDFToWhatsApp(orders: Order[], dateLabel: strin
     text += `   Amount: ₹${o.totalAmount} | ${o.paymentStatus.toUpperCase()} | ${o.isFulfilled ? "Fulfilled ✓" : "Pending ⏳"}\n\n`;
   });
 
-  const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+  // Open WhatsApp Web/App directly
+  const encodedText = encodeURIComponent(text);
+  const whatsappUrl = `https://api.whatsapp.com/send?text=${encodedText}`;
+  
   window.open(whatsappUrl, "_blank");
 }
