@@ -110,6 +110,7 @@ export default function HomePage() {
         })),
       };
 
+      // 1. Create order
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -122,14 +123,28 @@ export default function HomePage() {
         throw new Error(data.error || "Failed to place order");
       }
 
-      // Success
-      setOrderSuccess(true);
+      const orderId = data.order.id;
+
+      // 2. Create Cashfree payment session
+      const sessionRes = await fetch("/api/payments/create-session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId }),
+      });
+
+      const sessionData = await sessionRes.json();
+
+      if (!sessionRes.ok) {
+        throw new Error(sessionData.error || "Failed to initiate payment session");
+      }
+
+      // Clear cart
       setCart([]);
-      setCustomerName("");
-      setCustomerContact("");
+
+      // Redirect to Order Status & Payment gateway page
+      window.location.href = `/order-status?order_id=${orderId}`;
     } catch (err: any) {
       setCheckoutError(err.message);
-    } finally {
       setSubmittingOrder(false);
     }
   }

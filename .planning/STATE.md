@@ -5,14 +5,14 @@
 See: .planning/PROJECT.md (updated 2026-07-23)
 
 **Core value:** Customers can preorder food online and pay upfront, and the admin can see every confirmed order in one place
-**Current focus:** Phase 3 — Cashfree Payment Integration
+**Current focus:** Phase 4 — Admin Dashboard & Order Management
 
 ## Current Status
 
 - **Milestone:** 1 (MVP)
-- **Active Phase:** 3
+- **Active Phase:** 4
 - **Phase Status:** Not started
-- **Overall Progress:** 2/6 phases complete
+- **Overall Progress:** 3/6 phases complete
 
 ## Phase History
 
@@ -20,7 +20,7 @@ See: .planning/PROJECT.md (updated 2026-07-23)
 |-------|------|--------|---------|-----------|
 | 1 | Project Foundation & Menu Display | Completed | 2026-07-23 | 2026-07-23 |
 | 2 | Cart & Guest Checkout | Completed | 2026-07-23 | 2026-07-23 |
-| 3 | Cashfree Payment Integration | Not started | — | — |
+| 3 | Cashfree Payment Integration | Completed | 2026-07-24 | 2026-07-24 |
 | 4 | Admin Dashboard & Order Management | Not started | — | — |
 | 5 | PDF Export & WhatsApp Sharing | Not started | — | — |
 | 6 | Booking Control & Polish | Not started | — | — |
