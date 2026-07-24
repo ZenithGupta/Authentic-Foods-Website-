@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { downloadOrdersPDF, shareOrdersPDFToWhatsApp } from "@/lib/pdf";
 
 interface OrderItem {
   id?: string;
@@ -245,9 +246,30 @@ export default function AdminOrdersPage() {
             </button>
           </div>
 
+          {/* PDF & Export Actions */}
+          <button
+            onClick={() => downloadOrdersPDF(orders, filterDate === "today" ? "Today" : "All Dates")}
+            disabled={orders.length === 0}
+            className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all disabled:opacity-50 flex items-center gap-1.5"
+            title="Download Order Summary PDF"
+          >
+            <span>📄</span>
+            <span>PDF Export</span>
+          </button>
+
+          <button
+            onClick={() => shareOrdersPDFToWhatsApp(orders, filterDate === "today" ? "Today" : "All Dates")}
+            disabled={orders.length === 0}
+            className="bg-green-100 hover:bg-green-200 text-green-800 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all disabled:opacity-50 flex items-center gap-1.5"
+            title="Share PDF Summary to WhatsApp"
+          >
+            <span>💬</span>
+            <span>Share WhatsApp</span>
+          </button>
+
           <button
             onClick={openCreateModal}
-            className="bg-[var(--color-primary)] text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-[var(--color-primary-dark)] transition-all shadow-sm active:scale-95"
+            className="bg-[var(--color-primary)] text-white px-4 py-2 rounded-xl text-xs font-semibold hover:bg-[var(--color-primary-dark)] transition-all shadow-sm active:scale-95"
           >
             + Create Manual Order
           </button>
