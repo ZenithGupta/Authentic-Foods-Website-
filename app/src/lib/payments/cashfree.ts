@@ -23,22 +23,27 @@ export interface PaymentVerificationResult {
   paymentMessage?: string;
 }
 
-const CASHFREE_APP_ID = process.env.CASHFREE_APP_ID || "";
-const CASHFREE_SECRET_KEY = process.env.CASHFREE_SECRET_KEY || "";
-const CASHFREE_ENV = process.env.CASHFREE_ENV || "SANDBOX";
+export function getCashfreeConfig() {
+  const appId = (process.env.CASHFREE_APP_ID || "").trim().replace(/^["']|["']$/g, "");
+  const secretKey = (process.env.CASHFREE_SECRET_KEY || "").trim().replace(/^["']|["']$/g, "");
+  const env = (process.env.CASHFREE_ENV || "SANDBOX").trim().toUpperCase();
 
-const API_BASE =
-  CASHFREE_ENV.toUpperCase() === "PRODUCTION"
-    ? "https://api.cashfree.com/pg"
-    : "https://sandbox.cashfree.com/pg";
+  const apiBase =
+    env === "PRODUCTION"
+      ? "https://api.cashfree.com/pg"
+      : "https://sandbox.cashfree.com/pg";
+
+  return { appId, secretKey, env, apiBase };
+}
 
 // Helper to check if credentials are provided
 export function isCashfreeConfigured(): boolean {
+  const { appId, secretKey } = getCashfreeConfig();
   return (
-    Boolean(CASHFREE_APP_ID) &&
-    Boolean(CASHFREE_SECRET_KEY) &&
-    CASHFREE_APP_ID !== "TEST_APP_ID" &&
-    CASHFREE_SECRET_KEY !== "TEST_SECRET_KEY"
+    Boolean(appId) &&
+    Boolean(secretKey) &&
+    appId !== "TEST_APP_ID" &&
+    secretKey !== "TEST_SECRET_KEY"
   );
 }
 
@@ -60,12 +65,15 @@ export async function createCashfreePaymentOrder(
     };
   }
 
+  const { appId, secretKey, apiBase } = getCashfreeConfig();
+
   try {
-    const response = await fetch(`${API_BASE}/orders`, {
+    const response = await fetch(`${apiBase}/orders`, {
       method: "POST",
-      headers: { "Content-Type": "application/json",
-        "x-client-id": CASHFREE_APP_ID,
-        "x-client-secret": CASHFREE_SECRET_KEY,
+      headers: {
+        "Content-Type": "application/json",
+        "x-client-id": appId,
+        "x-client-secret": secretKey,
         "x-api-version": "2023-08-01",
       },
       body: JSON.stringify({
@@ -124,12 +132,14 @@ export async function verifyCashfreePayment(
     };
   }
 
+  const { appId, secretKey, apiBase } = getCashfreeConfig();
+
   try {
-    const response = await fetch(`${API_BASE}/orders/${orderId}/payments`, {
+    const response = await fetch(`${apiBase}/orders/${orderId}/payments`, {
       method: "GET",
       headers: {
-        "x-client-id": CASHFREE_APP_ID,
-        "x-client-secret": CASHFREE_SECRET_KEY,
+        "x-client-id": appId,
+        "x-client-secret": secretKey,
         "x-api-version": "2023-08-01",
       },
     });
@@ -189,10 +199,12 @@ export function verifyCashfreeWebhook(
 ): boolean {
   if (!isCashfreeConfigured()) return true;
 
+  const { secretKey } = getCashfreeConfig();
+
   try {
     const data = timestamp + rawBody;
     const expectedSignature = crypto
-      .createHmac("sha256", CASHFREE_SECRET_KEY)
+      .createHmac("sha256", secretKey)
       .update(data)
       .digest("base64");
 
