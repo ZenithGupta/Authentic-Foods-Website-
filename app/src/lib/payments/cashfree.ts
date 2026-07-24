@@ -94,6 +94,29 @@ export async function createCashfreePaymentOrder(
     const data = await response.json();
 
     if (!response.ok) {
+      // If the order already exists on Cashfree, retrieve the existing payment session
+      if (data.code === "order_already_exists" || data.message?.includes("already present")) {
+        console.log(`[Cashfree] Order ${orderId} already exists. Fetching existing session...`);
+        const existingRes = await fetch(`${apiBase}/orders/${orderId}`, {
+          method: "GET",
+          headers: {
+            "x-client-id": appId,
+            "x-client-secret": secretKey,
+            "x-api-version": "2023-08-01",
+          },
+        });
+
+        const existingData = await existingRes.json();
+        if (existingRes.ok && existingData.payment_session_id) {
+          return {
+            paymentSessionId: existingData.payment_session_id,
+            isSimulator: false,
+            orderId: existingData.order_id,
+            cfOrderId: existingData.cf_order_id,
+          };
+        }
+      }
+
       console.error("[Cashfree API Error]", data);
       throw new Error(data.message || "Failed to create Cashfree payment order");
     }
@@ -104,14 +127,9 @@ export async function createCashfreePaymentOrder(
       orderId: data.order_id,
       cfOrderId: data.cf_order_id,
     };
-  } catch (error) {
+  } catch (error: any) {
     console.error("[Cashfree Create Session Exception]", error);
-    // Fallback to simulator on API error so user testing flow is uninterrupted
-    return {
-      paymentSessionId: `sim_session_${orderId}_${Date.now()}`,
-      isSimulator: true,
-      orderId,
-    };
+    throw error;
   }
 }
 
