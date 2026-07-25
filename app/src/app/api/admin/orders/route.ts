@@ -1,50 +1,72 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { getOrCreateCurrentBatch } from "@/lib/batch";
 
-// GET /api/admin/orders?date=today|all|YYYY-MM-DD
+// GET /api/admin/orders?batchId=...&search=...&paymentStatus=...
 export async function GET(request: NextRequest) {
   try {
-    const dateParam = request.nextUrl.searchParams.get("date") || "all";
+    const searchParams = request.nextUrl.searchParams;
+    const batchIdParam = searchParams.get("batchId");
+    const searchParam = searchParams.get("search") || "";
+    const paymentStatusParam = searchParams.get("paymentStatus");
 
-    let dateFilter: any = {};
+    let whereClause: any = {};
 
-    if (dateParam === "today") {
-      const startOfDay = new Date();
-      startOfDay.setHours(0, 0, 0, 0);
+    // 1. Batch Filter
+    if (batchIdParam && batchIdParam !== "all") {
+      if (batchIdParam === "current") {
+        const currentBatch = await prisma.batch.findFirst({
+          where: { status: "open" },
+          orderBy: { createdAt: "desc" },
+        });
+        if (currentBatch) {
+          whereClause.batchId = currentBatch.id;
+        } else {
+          // If no open batch, fetch orders with null batch or latest closed batch
+          const latestBatch = await prisma.batch.findFirst({
+            orderBy: { createdAt: "desc" },
+          });
+          if (latestBatch) {
+            whereClause.batchId = latestBatch.id;
+          }
+        }
+      } else {
+        whereClause.batchId = batchIdParam;
+      }
+    }
 
-      const endOfDay = new Date();
-      endOfDay.setHours(23, 59, 59, 999);
+    // 2. Search Filter (Name or Contact)
+    if (searchParam.trim()) {
+      const query = searchParam.trim();
+      whereClause.OR = [
+        { customerName: { contains: query } },
+        { customerContact: { contains: query } },
+      ];
+    }
 
-      dateFilter = {
-        orderDate: {
-          gte: startOfDay,
-          lte: endOfDay,
-        },
-      };
-    } else if (dateParam !== "all") {
-      const targetDate = new Date(dateParam);
-      if (!isNaN(targetDate.getTime())) {
-        const start = new Date(targetDate);
-        start.setHours(0, 0, 0, 0);
-        const end = new Date(targetDate);
-        end.setHours(23, 59, 59, 999);
-
-        dateFilter = {
-          orderDate: {
-            gte: start,
-            lte: end,
-          },
-        };
+    // 3. Payment Status Filter
+    if (paymentStatusParam) {
+      if (paymentStatusParam === "unpaid") {
+        whereClause.paymentStatus = { not: "paid" };
+      } else if (paymentStatusParam !== "all") {
+        whereClause.paymentStatus = paymentStatusParam;
       }
     }
 
     const orders = await prisma.order.findMany({
-      where: dateFilter,
+      where: whereClause,
       include: {
         items: true,
+        batch: {
+          select: {
+            id: true,
+            name: true,
+            status: true,
+          },
+        },
       },
       orderBy: {
-        orderDate: "desc",
+        createdAt: "desc",
       },
     });
 
@@ -62,16 +84,24 @@ export async function POST(request: NextRequest) {
     const {
       customerName,
       customerContact,
-      items, // array of { itemName, itemPrice, quantity }
+      items, // array of { itemName, itemPrice, quantity, menuItemId }
       totalAmount,
       paymentStatus = "paid",
       cfPaymentId = "",
       bankReference = "",
       isFulfilled = false,
+      batchId,
     } = body;
 
     if (!customerName || !customerContact || !items || !Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ error: "Name, contact, and items are required." }, { status: 400 });
+    }
+
+    // Determine batch
+    let targetBatchId = batchId;
+    if (!targetBatchId) {
+      const currentBatch = await getOrCreateCurrentBatch();
+      targetBatchId = currentBatch.id;
     }
 
     let calculatedTotal = 0;
@@ -97,13 +127,15 @@ export async function POST(request: NextRequest) {
         cfPaymentId,
         bankReference,
         isFulfilled,
-        orderSource: "admin", // Tracked as admin-created
+        orderSource: "admin",
+        batchId: targetBatchId,
         items: {
           create: orderItemsData,
         },
       },
       include: {
         items: true,
+        batch: true,
       },
     });
 

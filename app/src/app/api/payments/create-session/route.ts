@@ -19,17 +19,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
 
-    // Check if bookings are currently open
-    const settings = await prisma.adminSettings.findUnique({
-      where: { id: "singleton" },
-    });
-
-    if (settings && !settings.acceptingOrders) {
-      return NextResponse.json(
-        { error: "Bookings are currently closed by admin" },
-        { status: 400 }
-      );
-    }
+    // Removed check for acceptingOrders here because the order was already created,
+    // and the user should be allowed to complete the payment for their pending order.
 
     const origin = request.headers.get("origin") || request.nextUrl.origin;
     const returnUrl = `${origin}/order-status`;

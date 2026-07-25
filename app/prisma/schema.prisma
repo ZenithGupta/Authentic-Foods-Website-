@@ -19,6 +19,15 @@ model MenuItem {
   orderItems  OrderItem[]
 }
 
+model Batch {
+  id        String    @id @default(cuid())
+  name      String
+  status    String    @default("open") // "open" | "closed"
+  createdAt DateTime  @default(now())
+  closedAt  DateTime?
+  orders    Order[]
+}
+
 model Order {
   id              String      @id @default(cuid())
   customerName    String
@@ -29,10 +38,12 @@ model Order {
   bankReference   String?
   isFulfilled     Boolean     @default(false)
   orderSource     String      @default("customer")
+  batchId         String?
   orderDate       DateTime    @default(now())
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
   items           OrderItem[]
+  batch           Batch?      @relation(fields: [batchId], references: [id], onDelete: Cascade)
 }
 
 model OrderItem {
@@ -50,3 +61,4 @@ model AdminSettings {
   id              String  @id @default("singleton")
   acceptingOrders Boolean @default(true)
 }
+

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { getOrCreateCurrentBatch } from "@/lib/batch";
 
 export async function POST(request: NextRequest) {
   try {
@@ -26,10 +27,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Double-check the total amount and item prices against the database to prevent tampering
-    // For MVP we just use the submitted amount, but in production, recalculate on the server.
-    // We will do a basic sanity check here.
-    
+    // Get active open batch
+    const currentBatch = await getOrCreateCurrentBatch();
+
     let calculatedTotal = 0;
     const orderItemsData = [];
 
@@ -61,8 +61,9 @@ export async function POST(request: NextRequest) {
         customerName,
         customerContact,
         totalAmount: calculatedTotal,
-        paymentStatus: "pending", // Phase 3 will handle actual payment updates
+        paymentStatus: "pending",
         orderSource: "customer",
+        batchId: currentBatch.id,
         items: {
           create: orderItemsData
         }

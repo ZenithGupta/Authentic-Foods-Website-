@@ -197,12 +197,12 @@ export default function AdminMenuPage() {
             {items.length} item{items.length !== 1 ? "s" : ""} total
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
           {/* Accept/Stop Orders Toggle */}
           <button
             onClick={toggleOrders}
             disabled={togglingOrders}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+            className={`flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
               acceptingOrders
                 ? "bg-green-100 text-green-700 hover:bg-green-200"
                 : "bg-red-100 text-red-700 hover:bg-red-200"
@@ -213,7 +213,7 @@ export default function AdminMenuPage() {
 
           <button
             onClick={openAdd}
-            className="bg-[var(--color-primary)] text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-[var(--color-primary-dark)] transition-all active:scale-95 shadow-sm"
+            className="flex-1 sm:flex-none bg-[var(--color-primary)] text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold hover:bg-[var(--color-primary-dark)] transition-all active:scale-95 shadow-sm"
           >
             + Add Item
           </button>
@@ -225,7 +225,7 @@ export default function AdminMenuPage() {
         {items.map((item) => (
           <div
             key={item.id}
-            className={`bg-white rounded-xl border p-4 flex items-center justify-between gap-4 transition-all ${
+            className={`bg-white rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all ${
               item.isAvailable
                 ? "border-gray-200"
                 : "border-gray-100 opacity-60"

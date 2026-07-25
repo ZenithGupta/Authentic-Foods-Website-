@@ -32,7 +32,6 @@ function OrderStatusContent() {
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [simulating, setSimulating] = useState(false);
   const [payLoading, setPayLoading] = useState(false);
 
   useEffect(() => {
@@ -60,26 +59,6 @@ function OrderStatusContent() {
       setError(err.message);
     } finally {
       setLoading(false);
-    }
-  }
-
-  async function handleSimulatePayment(success: boolean) {
-    if (!orderId) return;
-    setSimulating(true);
-    try {
-      const res = await fetch("/api/payments/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId, simulateSuccess: success }),
-      });
-      const data = await res.json();
-      if (data.order) {
-        setOrder(data.order);
-      }
-    } catch (err) {
-      console.error("Simulation error", err);
-    } finally {
-      setSimulating(false);
     }
   }
 
@@ -261,27 +240,6 @@ function OrderStatusContent() {
                   <span>{payLoading ? "Opening Cashfree Gateway..." : "Pay Now via Cashfree Popup"}</span>
                 </button>
 
-                <div className="pt-2 border-t border-amber-200/60">
-                  <p className="text-amber-800 text-[11px] font-semibold mb-2">
-                    🧪 Test Environment Simulation
-                  </p>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => handleSimulatePayment(true)}
-                      disabled={simulating}
-                      className="flex-1 bg-green-600 text-white py-2 rounded-xl text-xs font-semibold hover:bg-green-700 transition-all disabled:opacity-50"
-                    >
-                      Simulate Paid (UPI)
-                    </button>
-                    <button
-                      onClick={() => handleSimulatePayment(false)}
-                      disabled={simulating}
-                      className="flex-1 bg-red-600 text-white py-2 rounded-xl text-xs font-semibold hover:bg-red-700 transition-all disabled:opacity-50"
-                    >
-                      Simulate Failed
-                    </button>
-                  </div>
-                </div>
               </div>
             )}
 
@@ -310,14 +268,16 @@ function OrderStatusContent() {
             </div>
           </div>
 
-          <div className="p-6 bg-gray-50 border-t border-gray-100 text-center">
-            <Link
-              href="/"
-              className="inline-block bg-[var(--color-primary)] text-white px-8 py-3 rounded-xl font-semibold shadow-md hover:bg-[var(--color-primary-dark)] transition-all active:scale-95 text-sm"
-            >
-              Order More Food 🍛
-            </Link>
-          </div>
+          {isPaid && (
+            <div className="p-6 bg-gray-50 border-t border-gray-100 text-center">
+              <Link
+                href="/"
+                className="inline-block bg-[var(--color-primary)] text-white px-8 py-3 rounded-xl font-semibold shadow-md hover:bg-[var(--color-primary-dark)] transition-all active:scale-95 text-sm"
+              >
+                Order More Food 🍛
+              </Link>
+            </div>
+          )}
         </div>
       </div>
     </div>

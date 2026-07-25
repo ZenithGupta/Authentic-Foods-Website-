@@ -131,7 +131,7 @@ export async function shareOrdersPDFToWhatsApp(orders: Order[], dateLabel: strin
     const items = o.items.map((i) => `${i.quantity}x ${i.itemName}`).join(", ");
     text += `${idx + 1}. *${o.customerName}* (${o.customerContact})\n`;
     text += `   Items: ${items}\n`;
-    text += `   Amount: ₹${o.totalAmount} | ${o.paymentStatus.toUpperCase()} | ${o.isFulfilled ? "Fulfilled ✓" : "Pending ⏳"}\n\n`;
+    text += `   Amount: ₹${o.totalAmount} | ${o.paymentStatus.toUpperCase()}\n\n`;
   });
 
   // Open WhatsApp Web/App directly
