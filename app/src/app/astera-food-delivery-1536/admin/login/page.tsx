@@ -26,7 +26,7 @@ export default function AdminLoginPage() {
       if (res?.error) {
         setError("Invalid username or password");
       } else {
-        router.push("/admin/orders");
+        router.push("/astera-food-delivery-1536/admin/orders");
         router.refresh();
       }
     } catch (err: any) {
@@ -42,7 +42,7 @@ export default function AdminLoginPage() {
         <div className="text-center mb-6">
           <div className="text-4xl mb-2">🔐</div>
           <h1 className="text-2xl font-bold text-gray-900">Admin Login</h1>
-          <p className="text-xs text-gray-500 mt-1">Authentic Foods Management Portal</p>
+          <p className="text-xs text-gray-500 mt-1">Authentic Parathas Management Portal</p>
         </div>
 
         {error && (

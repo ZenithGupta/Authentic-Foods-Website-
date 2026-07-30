@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import AdminNav from "@/components/AdminNav";
 
 export const metadata: Metadata = {
-  title: "Admin Dashboard - Authentic Foods",
-  description: "Manage menu, orders, and settings for Authentic Foods.",
+  title: "Admin Dashboard - Authentic Parathas",
+  description: "Manage menu, orders, and settings for Authentic Parathas.",
 };
 
 export default function AdminLayout({

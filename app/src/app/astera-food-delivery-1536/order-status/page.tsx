@@ -47,7 +47,7 @@ function OrderStatusContent() {
   async function verifyPayment(id: string) {
     setLoading(true);
     try {
-      const res = await fetch(`/api/payments/verify?order_id=${id}`);
+      const res = await fetch(`/astera-food-delivery-1536/api/payments/verify?order_id=${id}`);
       const data = await res.json();
 
       if (!res.ok) {
@@ -66,7 +66,7 @@ function OrderStatusContent() {
     if (!orderId) return;
     setPayLoading(true);
     try {
-      const res = await fetch("/api/payments/create-session", {
+      const res = await fetch("/astera-food-delivery-1536/api/payments/create-session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ orderId }),
@@ -123,7 +123,7 @@ function OrderStatusContent() {
           <h2 className="text-xl font-bold text-red-600 mb-2">Order Not Found</h2>
           <p className="text-gray-600 text-sm mb-6">{error || "Could not retrieve order details."}</p>
           <Link
-            href="/"
+            href="/astera-food-delivery-1536"
             className="inline-block bg-[var(--color-primary)] text-white px-6 py-2.5 rounded-xl text-sm font-semibold hover:bg-[var(--color-primary-dark)] transition-all"
           >
             Return to Menu
@@ -141,8 +141,8 @@ function OrderStatusContent() {
       <div className="max-w-xl mx-auto">
         {/* Header Branding */}
         <div className="text-center mb-6">
-          <Link href="/" className="text-2xl font-bold text-[var(--color-primary)] inline-block mb-1">
-            🍛 Authentic Foods
+          <Link href="/astera-food-delivery-1536" className="text-2xl font-bold text-[var(--color-primary)] inline-block mb-1">
+            🍛 Authentic Parathas
           </Link>
           <p className="text-xs text-[var(--color-text-muted)]">Order Receipt & Status</p>
         </div>
@@ -271,7 +271,7 @@ function OrderStatusContent() {
           {isPaid && (
             <div className="p-6 bg-gray-50 border-t border-gray-100 text-center">
               <Link
-                href="/"
+                href="/astera-food-delivery-1536"
                 className="inline-block bg-[var(--color-primary)] text-white px-8 py-3 rounded-xl font-semibold shadow-md hover:bg-[var(--color-primary-dark)] transition-all active:scale-95 text-sm"
               >
                 Order More Food 🍛
