@@ -62,3 +62,26 @@ model AdminSettings {
   acceptingOrders Boolean @default(true)
 }
 
+
+// Google Places reviews — cached via 24h polling (see lib/google-reviews.ts)
+model GoogleReview {
+  id                      String   @id @default(cuid())
+  authorName              String
+  profilePhotoUrl         String
+  rating                  Int
+  relativeTimeDescription String
+  text                    String
+  reviewTime              Int?
+  syncedAt                DateTime @default(now())
+}
+
+// Singleton tracking the last Google Places sync (id = "singleton")
+model ReviewSyncMeta {
+  id               String    @id @default("singleton")
+  rating           Float     @default(0)
+  userRatingsTotal Int       @default(0)
+  googleReviewUrl  String    @default("")
+  lastSyncedAt     DateTime?
+  status           String    @default("never") // "never" | "success" | "error"
+  lastError        String?
+}
