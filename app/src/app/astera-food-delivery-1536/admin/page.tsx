@@ -47,7 +47,7 @@ export default function AdminMenuPage() {
       const formData = new FormData();
       formData.append("file", file);
 
-      const res = await fetch("/api/upload", {
+      const res = await fetch("/astera-food-delivery-1536/api/upload", {
         method: "POST",
         body: formData,
       });
@@ -65,7 +65,7 @@ export default function AdminMenuPage() {
 
   const fetchItems = useCallback(async () => {
     try {
-      const res = await fetch("/api/menu?all=true");
+      const res = await fetch("/astera-food-delivery-1536/api/menu?all=true");
       const data = await res.json();
       setItems(data);
     } catch (error) {
@@ -77,7 +77,7 @@ export default function AdminMenuPage() {
 
   const fetchSettings = useCallback(async () => {
     try {
-      const res = await fetch("/api/settings");
+      const res = await fetch("/astera-food-delivery-1536/api/settings");
       const data = await res.json();
       setAcceptingOrders(data.acceptingOrders);
     } catch (error) {
@@ -93,7 +93,7 @@ export default function AdminMenuPage() {
   async function toggleOrders() {
     setTogglingOrders(true);
     try {
-      const res = await fetch("/api/settings", {
+      const res = await fetch("/astera-food-delivery-1536/api/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ acceptingOrders: !acceptingOrders }),
@@ -137,7 +137,7 @@ export default function AdminMenuPage() {
 
     setSaving(true);
     try {
-      const url = editingId ? `/api/menu/${editingId}` : "/api/menu";
+      const url = editingId ? `/astera-food-delivery-1536/api/menu/${editingId}` : "/astera-food-delivery-1536/api/menu";
       const method = editingId ? "PUT" : "POST";
 
       await fetch(url, {
@@ -159,7 +159,7 @@ export default function AdminMenuPage() {
     if (!confirm("Delete this item?")) return;
 
     try {
-      await fetch(`/api/menu/${id}`, { method: "DELETE" });
+      await fetch(`/astera-food-delivery-1536/api/menu/${id}`, { method: "DELETE" });
       fetchItems();
     } catch (error) {
       console.error("Failed to delete:", error);
@@ -168,7 +168,7 @@ export default function AdminMenuPage() {
 
   async function toggleAvailability(item: MenuItem) {
     try {
-      await fetch(`/api/menu/${item.id}`, {
+      await fetch(`/astera-food-delivery-1536/api/menu/${item.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isAvailable: !item.isAvailable }),

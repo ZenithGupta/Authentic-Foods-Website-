@@ -77,7 +77,7 @@ export default function AdminOrdersPage() {
 
   const fetchBatches = useCallback(async () => {
     try {
-      const res = await fetch("/api/admin/batches");
+      const res = await fetch("/astera-food-delivery-1536/api/admin/batches");
       const data = await res.json();
       if (Array.isArray(data)) {
         setBatches(data);
@@ -90,7 +90,7 @@ export default function AdminOrdersPage() {
   const fetchOrders = useCallback(async () => {
     try {
       setLoading(true);
-      const url = new URL("/api/admin/orders", window.location.origin);
+      const url = new URL("/astera-food-delivery-1536/api/admin/orders", window.location.origin);
       if (selectedBatchId) url.searchParams.set("batchId", selectedBatchId);
       if (searchQuery.trim()) url.searchParams.set("search", searchQuery.trim());
       if (activeTab === "unpaid") {
@@ -113,7 +113,7 @@ export default function AdminOrdersPage() {
 
   const fetchMenuItems = useCallback(async () => {
     try {
-      const res = await fetch("/api/menu?all=true");
+      const res = await fetch("/astera-food-delivery-1536/api/menu?all=true");
       const data = await res.json();
       setMenuItems(data);
     } catch (err) {
@@ -142,7 +142,7 @@ export default function AdminOrdersPage() {
         prev.map((o) => (o.id === order.id ? { ...o, isFulfilled: newStatus } : o))
       );
 
-      await fetch(`/api/admin/orders/${order.id}`, {
+      await fetch(`/astera-food-delivery-1536/api/admin/orders/${order.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isFulfilled: newStatus }),
@@ -157,7 +157,7 @@ export default function AdminOrdersPage() {
     if (!confirm("Are you sure you want to delete this order?")) return;
 
     try {
-      await fetch(`/api/admin/orders/${id}`, { method: "DELETE" });
+      await fetch(`/astera-food-delivery-1536/api/admin/orders/${id}`, { method: "DELETE" });
       setOrders((prev) => prev.filter((o) => o.id !== id));
       setSelectedUnpaidIds((prev) => prev.filter((i) => i !== id));
       fetchBatches();
@@ -173,7 +173,7 @@ export default function AdminOrdersPage() {
 
     setBulkDeleting(true);
     try {
-      await fetch("/api/admin/orders/bulk", {
+      await fetch("/astera-food-delivery-1536/api/admin/orders/bulk", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ orderIds: selectedUnpaidIds }),
@@ -193,7 +193,7 @@ export default function AdminOrdersPage() {
     if (!confirm(`Are you sure you want to delete "${batchName}" and ALL its orders? This action cannot be undone.`)) return;
 
     try {
-      await fetch(`/api/admin/batches/${batchId}`, { method: "DELETE" });
+      await fetch(`/astera-food-delivery-1536/api/admin/batches/${batchId}`, { method: "DELETE" });
       fetchBatches();
       setSelectedBatchId("current");
     } catch (err) {
@@ -207,7 +207,7 @@ export default function AdminOrdersPage() {
     if (!renamingBatch || !newBatchName.trim()) return;
 
     try {
-      await fetch(`/api/admin/batches/${renamingBatch.id}`, {
+      await fetch(`/astera-food-delivery-1536/api/admin/batches/${renamingBatch.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: newBatchName.trim() }),
@@ -294,13 +294,13 @@ export default function AdminOrdersPage() {
       };
 
       if (editingOrder) {
-        await fetch(`/api/admin/orders/${editingOrder.id}`, {
+        await fetch(`/astera-food-delivery-1536/api/admin/orders/${editingOrder.id}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
       } else {
-        await fetch("/api/admin/orders", {
+        await fetch("/astera-food-delivery-1536/api/admin/orders", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),

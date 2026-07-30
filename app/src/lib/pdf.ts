@@ -26,7 +26,7 @@ export function generateDailyOrdersPDF(orders: Order[], dateLabel: string = "Tod
   // Header Branding
   doc.setFontSize(20);
   doc.setTextColor(230, 81, 0); // Primary orange
-  doc.text("Authentic Foods", 14, 20);
+  doc.text("Authentic Parathas", 14, 20);
 
   doc.setFontSize(10);
   doc.setTextColor(100, 100, 100);
@@ -124,7 +124,7 @@ export async function shareOrdersPDFToWhatsApp(orders: Order[], dateLabel: strin
     .filter((o) => o.paymentStatus === "paid")
     .reduce((sum, o) => sum + o.totalAmount, 0);
 
-  let text = `*Authentic Foods - Daily Order Summary (${dateLabel})*\n`;
+  let text = `*Authentic Parathas - Daily Order Summary (${dateLabel})*\n`;
   text += `Total Orders: ${orders.length} | Revenue: ₹${totalRevenue}\n\n`;
 
   orders.forEach((o, idx) => {

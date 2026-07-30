@@ -24,7 +24,7 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   pages: {
-    signIn: "/admin/login",
+    signIn: "/astera-food-delivery-1536/admin/login",
   },
   session: {
     strategy: "jwt",

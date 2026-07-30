@@ -10,11 +10,11 @@ export default withAuth(
       authorized: ({ token }) => !!token,
     },
     pages: {
-      signIn: "/admin/login",
+      signIn: "/astera-food-delivery-1536/admin/login",
     },
   }
 );
 
 export const config = {
-  matcher: ["/admin", "/admin/((?!login).*)"],
+  matcher: ["/astera-food-delivery-1536/admin", "/astera-food-delivery-1536/admin/((?!login).*)"],
 };
