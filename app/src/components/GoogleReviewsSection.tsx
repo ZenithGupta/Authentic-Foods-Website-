@@ -40,7 +40,9 @@ export function GoogleReviewsSection() {
 
   const rating = data?.rating || 4.9;
   const reviewCount = data?.user_ratings_total || 48;
-  const reviews = data?.reviews || [];
+  const reviews = (data?.reviews || [])
+    .filter((rev) => rev.rating >= 4 && rev.text && rev.text.trim().length > 0)
+    .slice(0, 4);
   const googleUrl = data?.google_review_url || "https://g.page/r/Cfpgv4dLn3_pECE/review";
 
   return (
