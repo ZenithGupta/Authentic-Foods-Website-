@@ -1,0 +1,12 @@
+[
+  {
+    "AllowedOrigins": [
+      "https://authenticparathas.in",
+      "https://www.authenticparathas.in"
+    ],
+    "AllowedMethods": ["PUT", "GET", "HEAD"],
+    "AllowedHeaders": ["*"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]

@@ -1,0 +1,326 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Authentic Foods — backend API (Lambda) + CloudFront reverse proxy + R2 static
+  origin. Deploy this stack in ap-south-1. The ACM certificate must be created
+  manually in us-east-1 (CloudFront requirement) and passed via AcmCertificateArn.
+  DNS for the main domain lives on Cloudflare (grey-cloud / DNS-only CNAMEs).
+
+Parameters:
+  DomainName:
+    Type: String
+    Default: authenticparathas.in
+    Description: Apex domain of the site (DNS on Cloudflare).
+  CdnDomainName:
+    Type: String
+    Default: cdn.authenticparathas.in
+    Description: R2 bucket custom domain used as the static-asset origin.
+  AcmCertificateArn:
+    Type: String
+    Description: >
+      ARN of the ACM certificate in us-east-1 covering DomainName and
+      www.DomainName. Create it in the AWS console (N. Virginia) first.
+  ApiFunctionName:
+    Type: String
+    Default: authentic-parathas-api
+    Description: Name of the backend Lambda function (code deployed by CI later).
+
+Resources:
+  # ---------------------------------------------------------------- Lambda API
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${ApiFunctionName}"
+      RetentionInDays: 7
+
+  ApiFunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      # The 8 secret params stay SSM SecureStrings (encrypted with the default
+      # alias/aws/ssm key). CloudFormation's {{resolve:ssm-secure:...}} is NOT
+      # supported on Lambda Environment.Variables, so the function reads them at
+      # runtime via GetParameters(WithDecryption). KMS alias ARNs are invalid in
+      # an IAM Resource, so kms:Decrypt is scoped with kms:ViaService = ssm.
+      Policies:
+        - PolicyName: ReadSecretsFromSSM
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ssm:GetParameter
+                  - ssm:GetParameters
+                Resource: !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/authentic-parathas/*"
+              - Effect: Allow
+                Action: kms:Decrypt
+                Resource: !Sub "arn:aws:kms:${AWS::Region}:${AWS::AccountId}:key/*"
+                Condition:
+                  StringEquals:
+                    "kms:ViaService": !Sub "ssm.${AWS::Region}.amazonaws.com"
+
+  ApiFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Ref ApiFunctionName
+      Runtime: nodejs22.x
+      Handler: index.handler
+      Architectures:
+        - x86_64
+      MemorySize: 1024
+      Timeout: 30
+      Role: !GetAtt ApiFunctionRole.Arn
+      Code:
+        ZipFile: |
+          exports.handler = async () => ({
+            statusCode: 200,
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ ok: true, note: "placeholder - replaced by CI deploy" }),
+          });
+      Environment:
+        Variables:
+          NODE_ENV: production
+          # Non-secret values are template-resolved straight into env vars.
+          # Secret values are fetched at runtime (see ReadSecretsFromSSM policy
+          # on ApiFunctionRole) — CloudFormation's {{resolve:ssm-secure:...}} is
+          # not supported on Lambda Environment.Variables.
+          SSM_PARAM_PREFIX: /authentic-parathas/
+          SECRETS_FROM_SSM: "TURSO_AUTH_TOKEN,ADMIN_PASSWORD,AUTH_SECRET,CASHFREE_SECRET_KEY,GOOGLE_PLACES_API_KEY,R2_ACCESS_KEY_ID,R2_SECRET_ACCESS_KEY,CRON_SECRET"
+          TURSO_DATABASE_URL: "{{resolve:ssm:/authentic-parathas/TURSO_DATABASE_URL}}"
+          ADMIN_USERNAME: "{{resolve:ssm:/authentic-parathas/ADMIN_USERNAME}}"
+          CASHFREE_APP_ID: "{{resolve:ssm:/authentic-parathas/CASHFREE_APP_ID}}"
+          CASHFREE_ENV: "{{resolve:ssm:/authentic-parathas/CASHFREE_ENV}}"
+          GOOGLE_PLACE_ID: "{{resolve:ssm:/authentic-parathas/GOOGLE_PLACE_ID}}"
+          GOOGLE_REVIEW_URL: "{{resolve:ssm:/authentic-parathas/GOOGLE_REVIEW_URL}}"
+          R2_ACCOUNT_ID: "{{resolve:ssm:/authentic-parathas/R2_ACCOUNT_ID}}"
+          R2_BUCKET: "{{resolve:ssm:/authentic-parathas/R2_BUCKET}}"
+          R2_PUBLIC_URL: "{{resolve:ssm:/authentic-parathas/R2_PUBLIC_URL}}"
+          PUBLIC_SITE_URL: "{{resolve:ssm:/authentic-parathas/PUBLIC_SITE_URL}}"
+
+  # Private function URL — only CloudFront can invoke it (OAC, SigV4).
+  ApiFunctionUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !Ref ApiFunction
+      AuthType: AWS_IAM
+
+  # CloudFront (via OAC) must be explicitly allowed to invoke the private
+  # function URL. OAC only signs the request (SigV4) — Lambda still needs a
+  # resource-based policy for the cloudfront.amazonaws.com principal, scoped
+  # to this distribution. Both actions are required (Lambda's dual-auth model
+  # for function URLs). See AWS docs: "Restrict access to an AWS Lambda
+  # function URL origin".
+  ApiFunctionUrlInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ApiFunction
+      Action: lambda:InvokeFunctionUrl
+      Principal: cloudfront.amazonaws.com
+      SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
+      FunctionUrlAuthType: AWS_IAM
+
+  ApiFunctionInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ApiFunction
+      Action: lambda:InvokeFunction
+      Principal: cloudfront.amazonaws.com
+      SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
+
+  # ------------------------------------------------------------ CloudFront OAC
+  CloudFrontOriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "${AWS::StackName}-lambda-oac"
+        Description: Restricts the Lambda function URL origin to this distribution
+        SigningProtocol: sigv4
+        SigningBehavior: always
+        OriginAccessControlOriginType: lambda
+
+  # Rewrites / → /index.html and extensionless paths → path/index.html for the
+  # static export served from R2 (R2 serves exact object keys, no index lookup).
+  IndexHtmlFunction:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub "${AWS::StackName}-index-rewrite"
+      AutoPublish: true
+      FunctionCode: |
+        function handler(event) {
+          var request = event.request;
+          var uri = request.uri;
+          if (uri === "/" || uri.endsWith("/")) {
+            request.uri = uri + "index.html";
+            return request;
+          }
+          if (uri.indexOf(".") === -1) {
+            request.uri = uri + "/index.html";
+            return request;
+          }
+          return request;
+        }
+      FunctionConfig:
+        Comment: Append index.html for static-export paths served from R2
+        Runtime: cloudfront-js-2.0
+
+  # --------------------------------------------------------------- Cache/ORP
+  ApiCachePolicy:
+    Type: AWS::CloudFront::CachePolicy
+    Properties:
+      CachePolicyConfig:
+        Name: !Sub "${AWS::StackName}-api-nocache"
+        DefaultTTL: 0
+        MaxTTL: 0
+        MinTTL: 0
+        # No-cache API policy (TTL 0). CachePolicy only allows
+        # HeaderBehavior none|whitelist (NOT allViewer — that's an
+        # OriginRequestPolicy value). Forwarding all viewer headers/cookies/
+        # query strings to the Lambda is the OriginRequestPolicy's job below.
+        ParametersInCacheKeyAndForwardedToOrigin:
+          # CloudFront rejects EnableAcceptEncoding* = true when caching is
+          # disabled (all TTLs 0) — "invalid for policy with caching disabled"
+          # (matches the AWS managed CachingDisabled policy). Compression
+          # negotiation still works: the API OriginRequestPolicy forwards all
+          # viewer headers (incl. Accept-Encoding) to the Lambda.
+          EnableAcceptEncodingGzip: false
+          EnableAcceptEncodingBrotli: false
+          CookiesConfig:
+            CookieBehavior: none
+          HeadersConfig:
+            HeaderBehavior: none
+          QueryStringsConfig:
+            QueryStringBehavior: none
+
+  ApiOriginRequestPolicy:
+    Type: AWS::CloudFront::OriginRequestPolicy
+    Properties:
+      OriginRequestPolicyConfig:
+        Name: !Sub "${AWS::StackName}-api-all-viewer"
+        CookiesConfig:
+          CookieBehavior: all
+        HeadersConfig:
+          HeaderBehavior: allViewer
+        QueryStringsConfig:
+          QueryStringBehavior: all
+
+  StaticCachePolicy:
+    Type: AWS::CloudFront::CachePolicy
+    Properties:
+      CachePolicyConfig:
+        Name: !Sub "${AWS::StackName}-static-immutable"
+        DefaultTTL: 31536000
+        MaxTTL: 31536000
+        MinTTL: 31536000
+        ParametersInCacheKeyAndForwardedToOrigin:
+          EnableAcceptEncodingGzip: true
+          EnableAcceptEncodingBrotli: true
+          CookiesConfig:
+            CookieBehavior: none
+          HeadersConfig:
+            HeaderBehavior: none
+          QueryStringsConfig:
+            QueryStringBehavior: none
+
+  DefaultCachePolicy:
+    Type: AWS::CloudFront::CachePolicy
+    Properties:
+      CachePolicyConfig:
+        Name: !Sub "${AWS::StackName}-default-html"
+        DefaultTTL: 300
+        MaxTTL: 300
+        MinTTL: 60
+        ParametersInCacheKeyAndForwardedToOrigin:
+          EnableAcceptEncodingGzip: true
+          EnableAcceptEncodingBrotli: true
+          CookiesConfig:
+            CookieBehavior: none
+          HeadersConfig:
+            HeaderBehavior: none
+          QueryStringsConfig:
+            QueryStringBehavior: none
+
+  # ------------------------------------------------------------ Distribution
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        HttpVersion: http2
+        PriceClass: PriceClass_200
+        Aliases:
+          - !Ref DomainName
+          - !Sub "www.${DomainName}"
+        ViewerCertificate:
+          AcmCertificateArn: !Ref AcmCertificateArn
+          SslSupportMethod: sni-only
+          MinimumProtocolVersion: TLSv1.2_2021
+        Origins:
+          - Id: ApiOrigin
+            DomainName: !Select [2, !Split ["/", !GetAtt ApiFunctionUrl.FunctionUrl]]
+            OriginAccessControlId: !Ref CloudFrontOriginAccessControl
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols:
+                - TLSv1.2
+              OriginReadTimeout: 30
+              OriginKeepaliveTimeout: 5
+          - Id: R2Origin
+            DomainName: !Ref CdnDomainName
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols:
+                - TLSv1.2
+              OriginReadTimeout: 30
+              OriginKeepaliveTimeout: 5
+        DefaultCacheBehavior:
+          TargetOriginId: R2Origin
+          ViewerProtocolPolicy: redirect-to-https
+          CachePolicyId: !Ref DefaultCachePolicy
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt IndexHtmlFunction.FunctionMetadata.FunctionARN
+        CacheBehaviors:
+          - PathPattern: /astera-food-delivery-1536/api/*
+            TargetOriginId: ApiOrigin
+            ViewerProtocolPolicy: redirect-to-https
+            CachePolicyId: !Ref ApiCachePolicy
+            OriginRequestPolicyId: !Ref ApiOriginRequestPolicy
+            AllowedMethods:
+              - GET
+              - HEAD
+              - OPTIONS
+              - PUT
+              - POST
+              - PATCH
+              - DELETE
+          - PathPattern: /_next/static/*
+            TargetOriginId: R2Origin
+            ViewerProtocolPolicy: redirect-to-https
+            CachePolicyId: !Ref StaticCachePolicy
+
+Outputs:
+  CloudFrontDistributionDomainName:
+    Description: CNAME target for authenticparathas.in and www.authenticparathas.in (add in Cloudflare DNS)
+    Value: !GetAtt Distribution.DomainName
+  CloudFrontDistributionId:
+    Description: Used in the IAM deploy-user inline policy and cache invalidations
+    Value: !Ref Distribution
+  ApiFunctionName:
+    Description: Backend Lambda function name (CI deploys code to this)
+    Value: !Ref ApiFunctionName
+  ApiFunctionArn:
+    Description: Backend Lambda ARN
+    Value: !GetAtt ApiFunction.Arn
+  ApiFunctionUrl:
+    Description: Private function URL (CloudFront-only via OAC)
+    Value: !GetAtt ApiFunctionUrl.FunctionUrl
+  ApiFunctionRoleArn:
+    Description: Lambda execution role ARN
+    Value: !GetAtt ApiFunctionRole.Arn

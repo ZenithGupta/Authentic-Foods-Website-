@@ -1,0 +1,37 @@
+# Copy to ssm.env (local, untracked) and fill every value.
+# After filling, run: ./create-ssm-params.sh
+# ssm.env is gitignored via "ssm.env" — never commit it.
+
+# --- Turso (create DB at https://turso.tech, pick Mumbai region) ---
+TURSO_DATABASE_URL=libsql://your-db-name.turso.io
+TURSO_AUTH_TOKEN=your-turso-auth-token
+
+# --- Admin login for the site ---
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=change-me-strong-password
+
+# --- Auth (generate with: openssl rand -base64 32) ---
+AUTH_SECRET=
+
+# --- Cashfree (sandbox keys from the Cashfree dashboard) ---
+CASHFREE_APP_ID=
+CASHFREE_SECRET_KEY=
+CASHFREE_ENV=SANDBOX
+
+# --- Google Places (reviews) ---
+GOOGLE_PLACES_API_KEY=
+GOOGLE_PLACE_ID=
+GOOGLE_REVIEW_URL=
+
+# --- Cloudflare R2 (bucket-scoped "Object Read & Write" token from R2 dashboard) ---
+R2_ACCOUNT_ID=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+R2_BUCKET=authentic-parathas-assets
+R2_PUBLIC_URL=https://cdn.authenticparathas.in
+
+# --- Public site (used for Cashfree return_url / webhooks) ---
+PUBLIC_SITE_URL=https://authenticparathas.in
+
+# --- Optional: protects the manual review-sync endpoint ---
+CRON_SECRET=
