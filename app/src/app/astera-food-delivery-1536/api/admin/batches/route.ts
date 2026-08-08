@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { openNewBatch } from "@/lib/batch";
+import { requireAdmin } from "@/lib/auth";
 
 // GET /api/admin/batches - List all batches with summary metrics
 export async function GET() {
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
+
   try {
     const batches = await prisma.batch.findMany({
       include: {
@@ -48,6 +52,9 @@ export async function GET() {
 
 // POST /api/admin/batches - Create new batch
 export async function POST(request: NextRequest) {
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
+
   try {
     const body = await request.json().catch(() => ({}));
     const { name } = body;

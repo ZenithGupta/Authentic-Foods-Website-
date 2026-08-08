@@ -1,9 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth";
 
 // GET all menu items (public - shows only available; admin - shows all)
 export async function GET(request: NextRequest) {
   const showAll = request.nextUrl.searchParams.get("all") === "true";
+
+  if (showAll) {
+    const unauthorized = await requireAdmin();
+    if (unauthorized) return unauthorized;
+  }
 
   const items = await prisma.menuItem.findMany({
     where: showAll ? {} : { isAvailable: true },
@@ -15,6 +21,9 @@ export async function GET(request: NextRequest) {
 
 // POST create a new menu item
 export async function POST(request: NextRequest) {
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
+
   try {
     const body = await request.json();
     const { name, description, price, imageUrl, isAvailable } = body;

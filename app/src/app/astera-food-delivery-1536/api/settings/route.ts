@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { openNewBatch, closeCurrentBatch, getOrCreateCurrentBatch } from "@/lib/batch";
+import { requireAdmin } from "@/lib/auth";
 
 // GET settings
 export async function GET() {
@@ -21,6 +22,9 @@ export async function GET() {
 
 // PUT update settings
 export async function PUT(request: Request) {
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
+
   try {
     const body = await request.json();
     const { acceptingOrders } = body;

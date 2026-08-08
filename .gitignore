@@ -1,0 +1,8 @@
+# OS files
+.DS_Store
+
+# Secrets — never commit environment files with credentials
+infra/scripts/ssm.env
+infra/scripts/*.env
+**/*.env.local
+**/*.env.production

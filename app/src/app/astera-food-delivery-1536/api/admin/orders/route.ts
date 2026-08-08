@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getOrCreateCurrentBatch } from "@/lib/batch";
+import { requireAdmin } from "@/lib/auth";
 
 // GET /api/admin/orders?batchId=...&search=...&paymentStatus=...
 export async function GET(request: NextRequest) {
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
+
   try {
     const searchParams = request.nextUrl.searchParams;
     const batchIdParam = searchParams.get("batchId");
@@ -79,6 +83,9 @@ export async function GET(request: NextRequest) {
 
 // POST /api/admin/orders - Manual order creation by admin
 export async function POST(request: NextRequest) {
+  const unauthorized = await requireAdmin();
+  if (unauthorized) return unauthorized;
+
   try {
     const body = await request.json();
     const {

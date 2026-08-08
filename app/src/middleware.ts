@@ -16,5 +16,10 @@ export default withAuth(
 );
 
 export const config = {
-  matcher: ["/astera-food-delivery-1536/admin", "/astera-food-delivery-1536/admin/((?!login).*)"],
+  matcher: [
+    "/astera-food-delivery-1536/admin",
+    "/astera-food-delivery-1536/admin/((?!login).*)",
+    "/astera-food-delivery-1536/api/admin",
+    "/astera-food-delivery-1536/api/admin/((?!login).*)",
+  ],
 };
