@@ -13,6 +13,8 @@ export interface PaymentSessionResult {
   isSimulator: boolean;
   orderId: string;
   cfOrderId?: string;
+  /** Environment the session was created in — must match the drop-in SDK mode */
+  mode: "sandbox" | "production";
 }
 
 export interface PaymentVerificationResult {
@@ -36,6 +38,11 @@ export function getCashfreeConfig() {
   return { appId, secretKey, env, apiBase };
 }
 
+/** Drop-in SDK mode matching the configured Cashfree environment */
+export function getCashfreeSdkMode(): "sandbox" | "production" {
+  return getCashfreeConfig().env === "PRODUCTION" ? "production" : "sandbox";
+}
+
 // Helper to check if credentials are provided
 export function isCashfreeConfigured(): boolean {
   const { appId, secretKey } = getCashfreeConfig();
@@ -55,6 +62,8 @@ export async function createCashfreePaymentOrder(
 ): Promise<PaymentSessionResult> {
   const { orderId, amount, customerName, customerPhone, returnUrl } = params;
 
+  const mode = getCashfreeSdkMode();
+
   // Use simulator if real credentials are not provided
   if (!isCashfreeConfigured()) {
     console.log(`[Payment] Cashfree credentials not configured. Using Test Simulator for order ${orderId}`);
@@ -62,6 +71,7 @@ export async function createCashfreePaymentOrder(
       paymentSessionId: `sim_session_${orderId}_${Date.now()}`,
       isSimulator: true,
       orderId,
+      mode,
     };
   }
 
@@ -113,6 +123,7 @@ export async function createCashfreePaymentOrder(
             isSimulator: false,
             orderId: existingData.order_id,
             cfOrderId: existingData.cf_order_id,
+            mode,
           };
         }
       }
@@ -126,6 +137,7 @@ export async function createCashfreePaymentOrder(
       isSimulator: false,
       orderId: data.order_id,
       cfOrderId: data.cf_order_id,
+      mode,
     };
   } catch (error: any) {
     console.error("[Cashfree Create Session Exception]", error);

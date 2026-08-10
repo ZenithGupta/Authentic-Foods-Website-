@@ -84,7 +84,7 @@ function OrderStatusContent() {
       }
 
       const cashfree = await load({
-        mode: "sandbox",
+        mode: data.mode || "sandbox",
       });
 
       await cashfree.checkout({
