@@ -25,5 +25,11 @@ See: .planning/PROJECT.md (updated 2026-07-23)
 | 5 | PDF Export & WhatsApp Sharing | Completed | 2026-07-24 | 2026-07-24 |
 | 6 | Booking Control & Polish | Completed | 2026-07-24 | 2026-07-24 |
 
+## Quick Tasks Completed
+
+| Date | Task | Status |
+|------|------|--------|
+| 2026-08-10 | Fix Cashfree checkout `payment_session_id_invalid` (SDK mode now follows `CASHFREE_ENV`) | Complete ✓ |
+
 ---
-*Last updated: 2026-07-23 after initialization*
+*Last updated: 2026-08-10*
