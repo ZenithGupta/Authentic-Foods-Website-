@@ -30,6 +30,7 @@ See: .planning/PROJECT.md (updated 2026-07-23)
 | Date | Task | Status |
 |------|------|--------|
 | 2026-08-10 | Fix Cashfree checkout `payment_session_id_invalid` (SDK mode now follows `CASHFREE_ENV`) | Complete ✓ |
+| 2026-08-10 | Menu item images → Cloudflare R2 (S3-compatible, proxy route for private bucket) | Complete ✓ |
 
 ---
 *Last updated: 2026-08-10*
