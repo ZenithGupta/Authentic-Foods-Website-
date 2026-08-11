@@ -153,18 +153,32 @@ export async function syncReviewsToDb(): Promise<{
 
   const now = new Date();
 
+  // Fetch existing reviews to avoid duplicates
+  const existingReviews = await prisma.googleReview.findMany({
+    select: { authorName: true, reviewTime: true },
+  });
+
+  const newReviews = reviews.filter((r) => {
+    return !existingReviews.some(
+      (er) => er.authorName === r.authorName && er.reviewTime === r.reviewTime
+    );
+  });
+
   await prisma.$transaction([
-    prisma.googleReview.deleteMany({}),
-    prisma.googleReview.createMany({
-      data: reviews.map((r) => ({
-        authorName: r.authorName,
-        profilePhotoUrl: r.profilePhotoUrl,
-        rating: r.rating,
-        relativeTimeDescription: r.relativeTimeDescription,
-        text: r.text,
-        reviewTime: r.reviewTime,
-      })),
-    }),
+    ...(newReviews.length > 0
+      ? [
+          prisma.googleReview.createMany({
+            data: newReviews.map((r) => ({
+              authorName: r.authorName,
+              profilePhotoUrl: r.profilePhotoUrl,
+              rating: r.rating,
+              relativeTimeDescription: r.relativeTimeDescription,
+              text: r.text,
+              reviewTime: r.reviewTime,
+            })),
+          }),
+        ]
+      : []),
     prisma.reviewSyncMeta.upsert({
       where: { id: "singleton" },
       update: {

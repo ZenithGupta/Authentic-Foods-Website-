@@ -5,7 +5,11 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: "/astera-food-delivery-1536/",
+      disallow: [
+        "/astera-delivery/",
+        "/chevron-delivery/",
+        "/mgmt-panel-8472/",
+      ],
     },
   };
 }
