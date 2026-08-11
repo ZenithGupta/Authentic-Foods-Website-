@@ -10,16 +10,16 @@ export default withAuth(
       authorized: ({ token }) => !!token,
     },
     pages: {
-      signIn: "/astera-food-delivery-1536/admin/login",
+      signIn: "/mgmt-panel-8472/login",
     },
   }
 );
 
 export const config = {
   matcher: [
-    "/astera-food-delivery-1536/admin",
-    "/astera-food-delivery-1536/admin/((?!login).*)",
-    "/astera-food-delivery-1536/api/admin",
-    "/astera-food-delivery-1536/api/admin/((?!login).*)",
+    "/mgmt-panel-8472",
+    "/mgmt-panel-8472/((?!login).*)",
+    "/api/admin",
+    "/api/admin/((?!login).*)",
   ],
 };
