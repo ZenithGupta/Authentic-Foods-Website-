@@ -349,6 +349,8 @@ export default function LandingPage() {
                       <a href="tel:+917016889884">+91 70168 89884</a>
                       <br />
                       <a href="tel:+919426444772">+91 94264 44772</a>
+                      <br />
+                      <a href="tel:+919913545455">+91 99135 45455</a>
                     </p>
                   </div>
                 </div>
@@ -415,6 +417,8 @@ export default function LandingPage() {
             <a href="tel:+917016889884">📞 +91 70168 89884</a>
             <span className="footer-divider">|</span>
             <a href="tel:+919426444772">📞 +91 94264 44772</a>
+            <span className="footer-divider">|</span>
+            <a href="tel:+919913545455">📞 +91 99135 45455</a>
           </div>
           <p className="footer-copy">
             © {new Date().getFullYear()} Authentic Parathas. All rights reserved.
