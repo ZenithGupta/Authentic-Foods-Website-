@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, Suspense } from "react";
+import Link from "next/link";
 import { downloadOrdersPDF, shareOrdersPDFToWhatsApp } from "@/lib/pdf";
 import { useSearchParams } from "next/navigation";
 import { getCompanyOrDefault } from "@/lib/company";
@@ -393,6 +394,15 @@ function AdminOrdersContent() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
+          <Link
+            href={`/mgmt-panel-8472/reports?company=${companyId}`}
+            className="flex-1 sm:flex-none bg-blue-50 hover:bg-blue-100 text-blue-700 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+            title="View item-wise order report page"
+          >
+            <span>📊</span>
+            <span>Item Report</span>
+          </Link>
+
           <button
             onClick={() =>
               downloadOrdersPDF(

@@ -61,6 +61,16 @@ export default function AdminNav() {
             >
               Orders
             </Link>
+            <Link
+              href={getLinkHref("/mgmt-panel-8472/reports")}
+              className={`px-3 py-1.5 rounded-md text-sm font-semibold transition-colors ${
+                pathname === "/mgmt-panel-8472/reports"
+                  ? "bg-white text-[var(--color-primary)] shadow-sm border border-gray-200"
+                  : "text-gray-600 hover:text-gray-900 hover:bg-gray-100 border border-transparent"
+              }`}
+            >
+              Reports
+            </Link>
           </div>
         </div>
 
