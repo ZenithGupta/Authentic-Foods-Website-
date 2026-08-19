@@ -21,9 +21,13 @@ interface ItemGroup {
   entries: ReportEntry[];
 }
 
-// GET /api/admin/reports/items?company=astera
+// GET /api/admin/reports/items?company=astera&batchId=current|all|<id>
 // Builds an item-wise order report: for every menu item, which customers
 // ordered it (with quantities and line totals), plus a per-item summary.
+// The batchId param mirrors the admin orders route semantics:
+//   current -> the open batch (falls back to the latest batch)
+//   all     -> no batch filter (every order for the company)
+//   <id>    -> a specific batch
 export async function GET(request: NextRequest) {
   const unauthorized = await requireAdmin();
   if (unauthorized) return unauthorized;
@@ -32,9 +36,40 @@ export async function GET(request: NextRequest) {
     const companyId = getCompanyOrDefault(
       request.nextUrl.searchParams.get("company")
     );
+    const batchIdParam = request.nextUrl.searchParams.get("batchId");
+
+    let whereClause: any = { companyId };
+
+    // Resolve the batch filter (same semantics as /api/admin/orders)
+    let resolvedBatch: { id: string; name: string; status: string } | null =
+      null;
+    if (batchIdParam && batchIdParam !== "all") {
+      if (batchIdParam === "current") {
+        resolvedBatch = await prisma.batch.findFirst({
+          where: { status: "open", companyId },
+          orderBy: { createdAt: "desc" },
+          select: { id: true, name: true, status: true },
+        });
+        if (!resolvedBatch) {
+          resolvedBatch = await prisma.batch.findFirst({
+            where: { companyId },
+            orderBy: { createdAt: "desc" },
+            select: { id: true, name: true, status: true },
+          });
+        }
+      } else {
+        resolvedBatch = await prisma.batch.findUnique({
+          where: { id: batchIdParam },
+          select: { id: true, name: true, status: true },
+        });
+      }
+      if (resolvedBatch) {
+        whereClause.batchId = resolvedBatch.id;
+      }
+    }
 
     const orders = await prisma.order.findMany({
-      where: { companyId },
+      where: whereClause,
       include: { items: true },
       orderBy: { createdAt: "asc" },
     });
@@ -96,6 +131,8 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       companyId,
+      batchId: batchIdParam || null,
+      batch: resolvedBatch,
       generatedAt: new Date().toISOString(),
       orderCount: orders.length,
       itemGroups,
