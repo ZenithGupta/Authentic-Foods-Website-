@@ -39,7 +39,11 @@ export async function GET(request: NextRequest) {
     );
     const batchIdParam = request.nextUrl.searchParams.get("batchId");
 
-    const whereClause: Prisma.OrderWhereInput = { companyId };
+    const whereClause: Prisma.OrderWhereInput = {
+      companyId,
+      // The report only covers confirmed (paid) orders.
+      paymentStatus: "paid",
+    };
 
     // Resolve the batch filter (same semantics as /api/admin/orders)
     let resolvedBatch: { id: string; name: string; status: string } | null =
