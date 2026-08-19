@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect, useCallback, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { COMPANIES, getCompanyOrDefault } from "@/lib/company";
+import { COMPANIES, CompanyId, getCompanyOrDefault } from "@/lib/company";
 import {
   Table,
   TableBody,
@@ -32,7 +32,7 @@ interface ItemGroup {
 }
 
 interface ReportData {
-  companyId: string;
+  companyId: CompanyId;
   generatedAt: string;
   orderCount: number;
   itemGroups: ItemGroup[];
@@ -65,27 +65,44 @@ function AdminReportContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchReport = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const res = await fetch(`/api/admin/reports/items?company=${companyId}`);
-      if (!res.ok) {
-        throw new Error(`Request failed with status ${res.status}`);
-      }
-      const data = await res.json();
-      setReport(data);
-    } catch (err) {
-      console.error("Failed to fetch item report:", err);
-      setError("Failed to load report data. Please try again.");
-    } finally {
-      setLoading(false);
+  async function loadReport(company: CompanyId): Promise<ReportData> {
+    const res = await fetch(`/api/admin/reports/items?company=${company}`);
+    if (!res.ok) {
+      throw new Error(`Request failed with status ${res.status}`);
     }
-  }, [companyId]);
+    return res.json();
+  }
+
+  function applyReport(data: ReportData | null, err: string | null) {
+    setReport(data);
+    setError(err);
+    setLoading(false);
+  }
 
   useEffect(() => {
-    fetchReport();
-  }, [fetchReport]);
+    let cancelled = false;
+    loadReport(companyId)
+      .then((data) => {
+        if (!cancelled) applyReport(data, null);
+      })
+      .catch((err) => {
+        console.error("Failed to fetch item report:", err);
+        if (!cancelled) applyReport(null, "Failed to load report data. Please try again.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [companyId]);
+
+  function handleRetry() {
+    setLoading(true);
+    loadReport(companyId)
+      .then((data) => applyReport(data, null))
+      .catch((err) => {
+        console.error("Failed to fetch item report:", err);
+        applyReport(null, "Failed to load report data. Please try again.");
+      });
+  }
 
   if (loading) {
     return (
@@ -102,7 +119,7 @@ function AdminReportContent() {
         <h3 className="font-bold text-gray-800 text-lg mb-1">Something went wrong</h3>
         <p className="text-gray-500 text-sm mb-4">{error}</p>
         <button
-          onClick={fetchReport}
+          onClick={handleRetry}
           className="px-4 py-2 rounded-xl bg-[var(--color-primary)] text-white text-sm font-semibold hover:bg-[var(--color-primary-dark)] transition-colors"
         >
           Retry

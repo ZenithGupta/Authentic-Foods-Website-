@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { COMPANIES, CompanyId, getCompanyOrDefault } from "@/lib/company";
+import { COMPANIES, getCompanyOrDefault } from "@/lib/company";
 
 export default function AdminNav() {
   const pathname = usePathname();
