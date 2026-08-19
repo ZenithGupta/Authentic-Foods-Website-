@@ -395,7 +395,7 @@ function AdminOrdersContent() {
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
           <Link
-            href={`/mgmt-panel-8472/reports?company=${companyId}`}
+            href={`/mgmt-panel-8472/reports?company=${companyId}&batchId=${selectedBatchId}`}
             className="flex-1 sm:flex-none bg-blue-50 hover:bg-blue-100 text-blue-700 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
             title="View item-wise order report page"
           >

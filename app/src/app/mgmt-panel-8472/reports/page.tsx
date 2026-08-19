@@ -31,6 +31,12 @@ interface ItemGroup {
   entries: ReportEntry[];
 }
 
+interface Batch {
+  id: string;
+  name: string;
+  status: "open" | "closed";
+}
+
 interface ReportData {
   companyId: CompanyId;
   generatedAt: string;
@@ -64,9 +70,18 @@ function AdminReportContent() {
   const [report, setReport] = useState<ReportData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [batches, setBatches] = useState<Batch[]>([]);
+  const [selectedBatchId, setSelectedBatchId] = useState<string>(
+    searchParams.get("batchId") || "current"
+  );
 
-  async function loadReport(company: CompanyId): Promise<ReportData> {
-    const res = await fetch(`/api/admin/reports/items?company=${company}`);
+  async function loadReport(
+    company: CompanyId,
+    batchId: string
+  ): Promise<ReportData> {
+    const res = await fetch(
+      `/api/admin/reports/items?company=${company}&batchId=${batchId}`
+    );
     if (!res.ok) {
       throw new Error(`Request failed with status ${res.status}`);
     }
@@ -79,9 +94,23 @@ function AdminReportContent() {
     setLoading(false);
   }
 
+  // Load the list of batches for the batch selector
   useEffect(() => {
     let cancelled = false;
-    loadReport(companyId)
+    fetch(`/api/admin/batches?company=${companyId}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled && Array.isArray(data)) setBatches(data);
+      })
+      .catch((err) => console.error("Failed to fetch batches:", err));
+    return () => {
+      cancelled = true;
+    };
+  }, [companyId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadReport(companyId, selectedBatchId)
       .then((data) => {
         if (!cancelled) applyReport(data, null);
       })
@@ -92,17 +121,27 @@ function AdminReportContent() {
     return () => {
       cancelled = true;
     };
-  }, [companyId]);
+  }, [companyId, selectedBatchId]);
 
   function handleRetry() {
     setLoading(true);
-    loadReport(companyId)
+    loadReport(companyId, selectedBatchId)
       .then((data) => applyReport(data, null))
       .catch((err) => {
         console.error("Failed to fetch item report:", err);
         applyReport(null, "Failed to load report data. Please try again.");
       });
   }
+
+  const currentActiveBatch = batches.find((b) =>
+    selectedBatchId === "current" ? b.status === "open" : b.id === selectedBatchId
+  );
+  const batchLabel =
+    selectedBatchId === "all"
+      ? "All Batches"
+      : currentActiveBatch
+      ? currentActiveBatch.name
+      : "Batch";
 
   if (loading) {
     return (
@@ -140,7 +179,8 @@ function AdminReportContent() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Item-wise Order Report</h1>
           <p className="text-sm text-gray-500 mt-0.5">
-            {companyLabel} • {report.orderCount} orders • Generated at {generatedLabel}
+            {companyLabel} • {batchLabel} • {report.orderCount} orders • Generated at{" "}
+            {generatedLabel}
           </p>
         </div>
         <div className="bg-orange-50 border border-orange-200 rounded-2xl px-4 py-2.5 text-right">
@@ -149,6 +189,34 @@ function AdminReportContent() {
           </p>
           <p className="text-xl font-extrabold text-[var(--color-primary)]">
             ₹{formatINR(report.grandTotals.totalValue)}
+          </p>
+        </div>
+      </div>
+
+      {/* Batch selector */}
+      <div className="bg-white rounded-3xl border border-gray-200 p-4 sm:p-5 shadow-sm">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <label className="text-xs font-bold uppercase tracking-wider text-gray-500 whitespace-nowrap">
+            Report Batch:
+          </label>
+          <select
+            value={selectedBatchId}
+            onChange={(e) => setSelectedBatchId(e.target.value)}
+            className="w-full sm:w-auto bg-gray-50 border border-gray-300 font-semibold text-gray-800 text-sm rounded-xl px-3 py-2 focus:ring-2 focus:ring-[var(--color-primary)] focus:outline-none"
+          >
+            <option value="current">⚡ Current Open Batch</option>
+            <option value="all">🌐 All Batches (All Orders)</option>
+            {batches
+              .filter((b) => b.id !== currentActiveBatch?.id)
+              .map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                  {b.status === "open" ? " ⚡ (Open)" : " 🔒 (Closed)"}
+                </option>
+              ))}
+          </select>
+          <p className="text-xs text-gray-500">
+            Showing orders from <span className="font-bold text-gray-700">{batchLabel}</span>.
           </p>
         </div>
       </div>
