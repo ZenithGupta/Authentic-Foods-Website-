@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { getCompanyOrDefault } from "@/lib/company";
@@ -38,7 +39,7 @@ export async function GET(request: NextRequest) {
     );
     const batchIdParam = request.nextUrl.searchParams.get("batchId");
 
-    let whereClause: any = { companyId };
+    const whereClause: Prisma.OrderWhereInput = { companyId };
 
     // Resolve the batch filter (same semantics as /api/admin/orders)
     let resolvedBatch: { id: string; name: string; status: string } | null =
@@ -62,6 +63,12 @@ export async function GET(request: NextRequest) {
           where: { id: batchIdParam },
           select: { id: true, name: true, status: true },
         });
+        if (!resolvedBatch) {
+          return NextResponse.json(
+            { error: "Batch not found" },
+            { status: 404 }
+          );
+        }
       }
       if (resolvedBatch) {
         whereClause.batchId = resolvedBatch.id;
